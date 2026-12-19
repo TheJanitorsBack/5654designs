@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tic-Tac-Toe — Spy Game</title>
+<style>
+body{margin:0;background:#11150f;color:#d8d2b8;font-family:"Courier New",monospace;padding:1.5rem;text-align:center}
+h1{letter-spacing:.2em;text-transform:uppercase;color:#c9b458}.stamp{display:inline-block;border:3px solid #a33;color:#c44;padding:.2rem .8rem;transform:rotate(-4deg);letter-spacing:.3em;font-weight:bold}
+.board{display:grid;grid-template-columns:repeat(3,6rem);gap:.4rem;justify-content:center;margin:1.5rem auto}
+.cell{height:6rem;font-size:2.6rem;background:#1c2118;color:#e8e2c8;border:2px solid #4a5138;cursor:pointer;font-family:inherit}
+.cell:disabled{cursor:default;opacity:.9}button{background:#2a2f22;color:#d8d2b8;border:1px solid #c9b458;padding:.6rem 1rem;cursor:pointer;font-family:inherit;margin:.3rem}
+#secret{display:none;max-width:34rem;margin:2rem auto;border:2px dashed #a33;padding:1.2rem;text-align:left;background:#171a13}
+textarea{width:100%;min-height:6rem;background:#0d100b;color:#d8d2b8;border:1px solid #4a5138;font-family:inherit}
+a{color:#c9b458}
+</style></head><body>
+<div class="stamp">TOP SECRET</div>
+<h1>Tic-Tac-Toe</h1><p>WWIII / Cold War field exercise. You play first.</p>
+<p>You are: <button id="asX">X</button><button id="asO">O</button> <button id="reset">New game</button></p>
+<div class="board" id="board"></div><p id="status"></p>
+<p><a href="tictactoe.html" download>Download a copy of this game</a></p>
+<section id="secret"><h2>Dead Drop</h2>
+<p id="dropText">No message on file.</p>
+<textarea id="msg" placeholder="Leave a message, calling card, or instructions..."></textarea>
+<label><input type="checkbox" id="burn"> Burn after reading (open once, then erase itself)</label><br>
+<button id="save">Seal message in dead drop</button><button id="clear">Erase dead drop</button>
+<button id="exportBtn">Export message file</button>
+<button id="sealedBtn">Download game with message sealed inside</button>
+<label>Import message file <input type="file" id="importFile" accept=".txt,.json"></label>
+<p>Messages are stored on this device only. Hand the downloaded game to your contact with a message sealed inside their copy, or swap message files.</p>
+</section>
+<script>
+let human='X',board=Array(9).fill(''),over=false,seqStep=0;
+const seqHuman=[3,5,7],seqCpu=[2,4,6]; // middle-left, middle-right, bottom-middle -> top-right, center, bottom-left (diagonal win)
+const B=document.getElementById('board'),S=document.getElementById('status');
+function winner(b){const L=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];for(const l of L){if(b[l[0]]&&b[l[0]]===b[l[1]]&&b[l[1]]===b[l[2]])return b[l[0]]}return b.every(c=>c)?'draw':null}
+function minimax(b,isMax,cpu,hum){const w=winner(b);if(w===cpu)return 10;if(w===hum)return -10;if(w==='draw')return 0;let best=isMax?-99:99;for(let i=0;i<9;i++){if(!b[i]){b[i]=isMax?cpu:hum;const s=minimax(b,!isMax,cpu,hum);b[i]='';best=isMax?Math.max(best,s):Math.min(best,s)}}return best}
+function cpuMove(){const cpu=human==='X'?'O':'X';
+ if(human==='O'&&seqStep>0&&seqStep<=3&&!board[seqCpu[seqStep-1]]){board[seqCpu[seqStep-1]]=cpu;return}
+ let best=-99,move=-1;for(let i=0;i<9;i++){if(!board[i]){board[i]=cpu;const s=minimax(board,false,cpu,human);board[i]='';if(s>best){best=s;move=i}}}
+ if(move>=0)board[move]=cpu}
+function render(){B.innerHTML='';board.forEach((c,i)=>{const d=document.createElement('button');d.className='cell';d.textContent=c;d.disabled=!!c||over;d.onclick=()=>play(i);B.appendChild(d)})}
+function endCheck(){const w=winner(board);if(!w)return false;over=true;
+ if(w==='draw')S.textContent='Stalemate. Neither side prevails.';
+ else if(w===human)S.textContent='You win. The agency is impressed.';
+ else{S.textContent='You lose.';if(human==='O'&&seqStep===3){S.textContent='You lose... in exactly the right way. Dead drop unlocked.';unlock()}}
+ render();return true}
+function play(i){if(over||board[i])return;board[i]=human;
+ if(human==='O'&&i===seqHuman[seqStep])seqStep++;else if(human==='O')seqStep=-99;
+ render();if(endCheck())return;setTimeout(()=>{cpuMove();render();endCheck()},350)}
+function reset(){board=Array(9).fill('');over=false;seqStep=0;S.textContent='Your move, agent. You are '+human+'.';render()}
+document.getElementById('asX').onclick=()=>{human='X';reset()};
+document.getElementById('asO').onclick=()=>{human='O';reset()};
+document.getElementById('reset').onclick=reset;
+// Dead drop
+const KEY='spy-dead-drop';
+const SEALED=null; // a downloaded copy can carry a message sealed right in the file
+function unlock(){const s=document.getElementById('secret');s.style.display='block';showDrop()}
+function showDrop(){const t=document.getElementById('dropText');
+ if(SEALED&&!localStorage.getItem(KEY+'-sealed-read')){t.textContent=SEALED.text;
+  if(SEALED.burn){localStorage.setItem(KEY+'-sealed-read','1');t.textContent=SEALED.text+'\n[This message has now erased itself on this device.]'}return}
+ const raw=localStorage.getItem(KEY);
+ if(!raw){t.textContent='No message on file.';return}
+ const d=JSON.parse(raw);t.textContent=d.text;
+ if(d.burn){localStorage.removeItem(KEY);t.textContent=d.text+'\n[This message has now erased itself.]'}}
+document.getElementById('save').onclick=()=>{const text=document.getElementById('msg').value.trim();if(!text)return;
+ localStorage.setItem(KEY,JSON.stringify({text,burn:document.getElementById('burn').checked}));document.getElementById('msg').value='';document.getElementById('dropText').textContent='Message sealed in the dead drop.'};
+document.getElementById('clear').onclick=()=>{localStorage.removeItem(KEY);showDrop()};
+document.getElementById('exportBtn').onclick=()=>{const raw=localStorage.getItem(KEY)||'{}';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download='dead-drop-message.json';a.click()};
+document.getElementById('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{JSON.parse(t);localStorage.setItem(KEY,t)}catch(_){localStorage.setItem(KEY,JSON.stringify({text:t,burn:false}))}showDrop()})};
+document.getElementById('sealedBtn').onclick=()=>{const text=document.getElementById('msg').value.trim()||(JSON.parse(localStorage.getItem(KEY)||'{}').text||'');
+ if(!text){document.getElementById('dropText').textContent='Write or seal a message first, then download the game with it inside.';return}
+ const payload=JSON.stringify({text,burn:document.getElementById('burn').checked});
+ const clone=document.documentElement.cloneNode(true);
+ clone.querySelector('#secret').removeAttribute('style');clone.querySelector('#board').innerHTML='';
+ clone.querySelector('#status').textContent='';clone.querySelector('#dropText').textContent='No message on file.';
+ clone.querySelector('#msg').value='';
+ const html='<!DOCTYPE html>\n'+clone.outerHTML.replace('const SEALED=null;','const SEALED='+payload.replace(/</g,'\\u003c')+';');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='tictactoe-spy-game.html';a.click();
+ document.getElementById('dropText').textContent='Downloaded. Whoever opens that copy and loses the right way finds your message in the dead drop.'};
+reset();
+</script></body></html>
