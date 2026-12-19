@@ -17,14 +17,24 @@ a{color:#c9b458}
 <div class="board" id="board"></div><p id="status"></p>
 <p><a href="tictactoe.html" download>Download a copy of this game</a></p>
 <section id="secret"><h2>Dead Drop</h2>
-<p id="dropText">No message on file.</p>
-<textarea id="msg" placeholder="Leave a message, calling card, or instructions..."></textarea>
-<label><input type="checkbox" id="burn"> Burn after reading (open once, then erase itself)</label><br>
-<button id="save">Seal message in dead drop</button><button id="clear">Erase dead drop</button>
+<p><b>Signal-word retrieval.</b> A message is sealed behind two signal words. Get both words to your contact somehow; whoever knows the drop exists and enters both signals retrieves the message. On retrieval it destroys itself, unless it was set to remain for a set time.</p>
+<p>Signal one<br><input id="sig1" type="text" autocomplete="off"></p>
+<p>Signal two<br><input id="sig2" type="text" autocomplete="off"></p>
+<button id="retrieve">Retrieve message</button>
+<p id="dropText"></p>
+<hr>
+<p><b>Seal a message</b> (owner side, demo):</p>
+<textarea id="msg" placeholder="Message, calling card, or instructions..."></textarea>
+<label>Remain after retrieval for <input id="remain" type="number" min="0" value="0" style="width:5rem"> minutes (0 = destroy on first retrieval)</label><br>
+<button id="save">Seal behind the two signal words above</button><button id="clear">Erase dead drop</button>
 <button id="exportBtn">Export message file</button>
-<button id="sealedBtn">Download game with message sealed inside</button>
 <label>Import message file <input type="file" id="importFile" accept=".txt,.json"></label>
-<p>Messages are stored on this device only. Hand the downloaded game to your contact with a message sealed inside their copy, or swap message files.</p>
+<hr>
+<p><b>Dropbox / message wall</b> (display only on this page): once accessed, a visitor could simply leave a message or information for whoever owns the drop — a note on the wall, or an image posted to the site, specifically a <b>non-compressed image</b>.</p>
+<textarea disabled placeholder="Leave a message for the owner... (not live on GitHub Pages)"></textarea>
+<p><input type="file" disabled> Post an uncompressed image to the wall (not live on GitHub Pages)</p>
+<p>A companion tool is being brought back to life that will let people encode their own messages — up to about 700,000 characters — into an image, as long as it is not compressed (or is properly kept in a zip file). The message can then be retrieved with the appropriate tool and the code word used at creation. Without that code word, it cannot be retrieved again — not easily, anyway.</p>
+<p>On GitHub Pages this dead drop is a working demonstration stored in your own browser; messages do not travel between people until the game or a message file is handed over. On a real website with a server behind it, the same signal-word system would hold the message for whoever comes to retrieve it.</p>
 </section>
 <script>
 let human='X',board=Array(9).fill(''),over=false,seqStep=0;
@@ -51,29 +61,21 @@ document.getElementById('asO').onclick=()=>{human='O';reset()};
 document.getElementById('reset').onclick=reset;
 // Dead drop
 const KEY='spy-dead-drop';
-const SEALED=null; // a downloaded copy can carry a message sealed right in the file
-function unlock(){const s=document.getElementById('secret');s.style.display='block';showDrop()}
-function showDrop(){const t=document.getElementById('dropText');
- if(SEALED&&!localStorage.getItem(KEY+'-sealed-read')){t.textContent=SEALED.text;
-  if(SEALED.burn){localStorage.setItem(KEY+'-sealed-read','1');t.textContent=SEALED.text+'\n[This message has now erased itself on this device.]'}return}
- const raw=localStorage.getItem(KEY);
- if(!raw){t.textContent='No message on file.';return}
- const d=JSON.parse(raw);t.textContent=d.text;
- if(d.burn){localStorage.removeItem(KEY);t.textContent=d.text+'\n[This message has now erased itself.]'}}
+function unlock(){document.getElementById('secret').style.display='block'}
+function signals(){return document.getElementById('sig1').value.trim()+'\u0000'+document.getElementById('sig2').value.trim()}
 document.getElementById('save').onclick=()=>{const text=document.getElementById('msg').value.trim();if(!text)return;
- localStorage.setItem(KEY,JSON.stringify({text,burn:document.getElementById('burn').checked}));document.getElementById('msg').value='';document.getElementById('dropText').textContent='Message sealed in the dead drop.'};
-document.getElementById('clear').onclick=()=>{localStorage.removeItem(KEY);showDrop()};
+ localStorage.setItem(KEY,JSON.stringify({text,sig:signals(),remain:+document.getElementById('remain').value||0,openedAt:null}));
+ document.getElementById('msg').value='';document.getElementById('dropText').textContent='Message sealed behind your two signal words.'};
+document.getElementById('retrieve').onclick=()=>{const raw=localStorage.getItem(KEY);const t=document.getElementById('dropText');
+ if(!raw){t.textContent='No message on file.';return}
+ const d=JSON.parse(raw);
+ if(d.sig!==signals()){t.textContent='Wrong signals. Nothing here for you.';return}
+ if(d.openedAt&&Date.now()>d.openedAt+d.remain*60000){localStorage.removeItem(KEY);t.textContent='That message has expired and destroyed itself.';return}
+ t.textContent=d.text;
+ if(!d.remain){localStorage.removeItem(KEY);t.textContent=d.text+'\n[Retrieved. This message has now destroyed itself.]'}
+ else if(!d.openedAt){d.openedAt=Date.now();localStorage.setItem(KEY,JSON.stringify(d));t.textContent=d.text+'\n[This message will destroy itself in '+d.remain+' minutes.]'}};
+document.getElementById('clear').onclick=()=>{localStorage.removeItem(KEY);document.getElementById('dropText').textContent='Dead drop erased.'};
 document.getElementById('exportBtn').onclick=()=>{const raw=localStorage.getItem(KEY)||'{}';const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw],{type:'application/json'}));a.download='dead-drop-message.json';a.click()};
-document.getElementById('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{JSON.parse(t);localStorage.setItem(KEY,t)}catch(_){localStorage.setItem(KEY,JSON.stringify({text:t,burn:false}))}showDrop()})};
-document.getElementById('sealedBtn').onclick=()=>{const text=document.getElementById('msg').value.trim()||(JSON.parse(localStorage.getItem(KEY)||'{}').text||'');
- if(!text){document.getElementById('dropText').textContent='Write or seal a message first, then download the game with it inside.';return}
- const payload=JSON.stringify({text,burn:document.getElementById('burn').checked});
- const clone=document.documentElement.cloneNode(true);
- clone.querySelector('#secret').removeAttribute('style');clone.querySelector('#board').innerHTML='';
- clone.querySelector('#status').textContent='';clone.querySelector('#dropText').textContent='No message on file.';
- clone.querySelector('#msg').value='';
- const html='<!DOCTYPE html>\n'+clone.outerHTML.replace('const SEALED=null;','const SEALED='+payload.replace(/</g,'\\u003c')+';');
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download='tictactoe-spy-game.html';a.click();
- document.getElementById('dropText').textContent='Downloaded. Whoever opens that copy and loses the right way finds your message in the dead drop.'};
+document.getElementById('importFile').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{JSON.parse(t);localStorage.setItem(KEY,t)}catch(_){localStorage.setItem(KEY,JSON.stringify({text:t,sig:'',remain:0,openedAt:null}))}document.getElementById('dropText').textContent='Message file loaded into the dead drop.'})};
 reset();
 </script></body></html>
