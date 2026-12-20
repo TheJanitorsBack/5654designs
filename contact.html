@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contact — 5654 Designs</title>
+<link rel="stylesheet" href="style.css"></head><body>
+<header class="banner"><h1>5654 Designs</h1>
+<p>Brought to you by David Eagerton — artistic visionary, entrepreneur, lead design creator for the studio.</p></header>
+<nav><a href="index.html">Home</a><a href="gallery.html">Gallery</a><a href="games.html">Games</a><a href="about.html">About Us</a><a href="contact.html">Contact</a></nav>
+<main>
+<section class="frame"><h2>Contact</h2>
+<p>Email: <a href="mailto:arpanetjanitor@proton.me">arpanetjanitor@proton.me</a></p>
+<form id="hire">
+<label>Your name<input name="name" required></label>
+<label>Your email<input name="email" type="email" required></label>
+<label>What are you after?
+<select name="service"><option>Original art / commission</option><option>A website</option><option>Studio / production work</option><option>Something else</option></select></label>
+<label>Tell us about it<textarea name="details" rows="5"></textarea></label>
+<button class="act" type="submit">Send</button>
+<p id="sent"></p></form></section>
+<script>
+document.getElementById('hire').addEventListener('submit',e=>{e.preventDefault();
+const f=new FormData(e.target);
+const body=encodeURIComponent('Name: '+f.get('name')+'\nEmail: '+f.get('email')+'\nService: '+f.get('service')+'\n\n'+f.get('details'));
+location.href='mailto:arpanetjanitor@proton.me?subject='+encodeURIComponent('5654 Designs — '+f.get('service'))+'&body='+body;
+document.getElementById('sent').textContent='Opening your email app with the message ready to send.'});
+</script></main>
+<footer>5654 Designs · <a href="mailto:arpanetjanitor@proton.me">arpanetjanitor@proton.me</a></footer>
+</body></html>
