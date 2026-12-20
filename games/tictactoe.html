@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tic Tac Toe — 5654 Designs</title>
+<link rel="stylesheet" href="../style.css"></head><body>
+<header class="banner"><h1>5654 Designs</h1>
+<p>Brought to you by David Eagerton — artistic visionary, entrepreneur, lead design creator for the studio.</p></header>
+<nav><a href="../index.html">Home</a><a href="../gallery.html">Gallery</a><a href="../games.html">Games</a><a href="../about.html">About Us</a><a href="../contact.html">Contact</a></nav>
+<main>
+<section class="coop"><h2>🐔 Tic Tac Toe 🐣</h2>
+<p id="msg">Your move — you're X.</p>
+<div class="board" id="board"></div>
+<button class="act" onclick="reset()">New game</button>
+<button class="act" id="side" onclick="toggle()">Play as O</button>
+<div id="drop"></div></section>
+<p style="text-align:center"><a href="../games.html">← Back to games</a></p>
+<script>
+let me='X',cpu='O',b=Array(9).fill(''),over=false,busy=false;
+const W=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+const board=document.getElementById('board'),msg=document.getElementById('msg');
+for(let i=0;i<9;i++){const btn=document.createElement('button');btn.onclick=()=>move(i);board.appendChild(btn)}
+function draw(pop){[...board.children].forEach((c,i)=>{c.textContent=b[i];c.classList.toggle('pop',i===pop)})}
+function winLine(p){return W.find(w=>w.every(i=>b[i]===p))}
+function minimax(m){if(winLine(cpu))return 10;if(winLine(me))return -10;if(b.every(x=>x))return 0;
+ let s=m?-1e9:1e9;for(let i=0;i<9;i++)if(!b[i]){b[i]=m?cpu:me;let v=minimax(!m);b[i]='';s=m?Math.max(s,v):Math.min(s,v)}return s}
+function best(){let bs=-1e9,bm=-1;for(let i=0;i<9;i++)if(!b[i]){b[i]=cpu;let s=minimax(false);b[i]='';if(s>bs){bs=s;bm=i}}return bm}
+function finish(text,line){over=true;msg.textContent=text;
+ if(line)line.forEach((i,k)=>setTimeout(()=>board.children[i].classList.add('win'),350*(k+1)))}
+function move(i){if(over||busy||b[i])return;b[i]=me;draw(i);
+ const wl=winLine(me);if(wl)return finish('You win! 🐔',wl);
+ if(b.every(x=>x))return finish("Cat's game.");
+ busy=true;msg.textContent='Computer is thinking…';
+ setTimeout(cpuMove,900)}
+function cpuMove(){let m;const n=b.filter(x=>x).length;
+ if(me==='O'&&b[3]==='O'&&n===1&&!b[2])m=2;
+ else if(me==='O'&&b[3]==='O'&&b[5]==='O'&&!b[4])m=4;
+ else if(me==='O'&&b[3]==='O'&&b[5]==='O'&&b[7]==='O'&&!b[6])m=6;
+ else m=best();
+ b[m]=cpu;draw(m);busy=false;
+ const wl=winLine(cpu);
+ if(wl){finish('Computer wins.',wl);
+   if(me==='O'&&b[3]==='O'&&b[5]==='O'&&b[7]==='O')setTimeout(showDrop,1800);
+   return}
+ if(b.every(x=>x))return finish("Cat's game.");
+ msg.textContent='Your move.'}
+function reset(){b=Array(9).fill('');over=false;busy=false;
+ [...board.children].forEach(c=>c.classList.remove('win'));
+ document.getElementById('drop').innerHTML='';
+ msg.textContent="Your move — you're "+me+'.';draw()}
+function toggle(){me=me==='X'?'O':'X';cpu=me==='X'?'O':'X';
+ document.getElementById('side').textContent='Play as '+(me==='X'?'O':'X');reset()}
+function showDrop(){const d=document.getElementById('drop');
+ d.innerHTML='<hr><div><input id="s1"> <input id="s2"></div>'
+ +'<p><button class="act" onclick="retrieve()">Retrieve</button> '
+ +'<button class="act" onclick="retrieve()">Leave a message</button></p><div id="out"></div>';
+ d.scrollIntoView({behavior:'smooth'})}
+function retrieve(){document.getElementById('out').innerHTML=
+ '<p>You found it. This is the demo — any two words work here. The real thing is a little file you can keep: unzip it, open it in your browser, and it just works on your device, or drop it on your own website. Free to use and pass along.</p>'
+ +'<p><a href="../tictactoe.zip" download style="color:#5b3410;font-weight:bold">Download Tic Tac Toe (.zip, with README)</a></p>'}
+draw();
+</script></main>
+<footer>5654 Designs · <a href="mailto:arpanetjanitor@proton.me">arpanetjanitor@proton.me</a></footer>
+</body></html>
