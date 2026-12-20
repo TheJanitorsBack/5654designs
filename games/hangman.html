@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hangman — 5654 Designs</title>
+<link rel="stylesheet" href="../style.css"></head><body>
+<header class="banner"><h1>5654 Designs</h1>
+<p>Brought to you by David Eagerton — artistic visionary, entrepreneur, lead design creator for the studio.</p></header>
+<nav><a href="../index.html">Home</a><a href="../gallery.html">Gallery</a><a href="../games.html">Games</a><a href="../about.html">About Us</a><a href="../contact.html">Contact</a></nav>
+<main>
+<section class="frame"><h2>Hangman</h2>
+<p style="text-align:center;color:#7d8aa0">Build the droid before you run out of guesses. Head first, obviously.</p>
+<div id="droid" style="text-align:center;font-size:1.1rem;line-height:1.25;white-space:pre;font-family:monospace;min-height:11em"></div>
+<p id="word" style="letter-spacing:.4em;font-size:1.5rem;text-align:center"></p>
+<p id="wrong" style="text-align:center"></p>
+<p style="text-align:center"><input id="guess" maxlength="1" style="width:4rem;text-align:center">
+<button class="act" onclick="guess()">Guess</button>
+<button class="act" onclick="newWord()">New word</button></p>
+<div id="drop"></div></section>
+<p style="text-align:center"><a href="../games.html">← Back to games</a></p>
+<script>
+/* First game word list: no b, i, t, c, or h in any word.
+   Guess those five, in that order, and you lose a particular way. */
+const WORDS=['gallery','sunflower','meadow','velour','dungeon','lemonade','purple','garden','fern','orange'];
+const PARTS=[
+'   ___   ',
+'  /   \  ',
+' | o o | ',
+'  \ _ /  ',
+'   |_|   ',
+'  /| |\  ',
+' / | | \ ',
+'   | |   ',
+'  _| |_  ',
+' |_____| '];
+let word='',guessed=new Set(),misses=0,guessOrder=[];
+function newWord(){word=WORDS[Math.floor(Math.random()*WORDS.length)];
+ guessed=new Set();misses=0;guessOrder=[];drawWord()}
+function drawWord(){
+ const shown=Math.min(misses,PARTS.length);
+ document.getElementById('droid').textContent=PARTS.slice(0,shown).join('
+');
+ document.getElementById('word').textContent=word.split('').map(c=>guessed.has(c)?c:'_').join(' ');
+ document.getElementById('wrong').textContent='Misses: '+misses+' / '+PARTS.length
+  +(misses>=PARTS.length?' — it was '+word:'')
+  +(word.split('').every(c=>guessed.has(c))?' — you got it!':'')}
+function guess(){const v=document.getElementById('guess').value.toLowerCase();
+ document.getElementById('guess').value='';
+ if(!v||guessed.has(v)||misses>=PARTS.length)return;
+ guessed.add(v);guessOrder.push(v);
+ if(!word.includes(v))misses++;
+ drawWord();
+ if(guessOrder.join('')==='bitch'&&misses>=5)showDrop()}
+function showDrop(){const d=document.getElementById('drop');
+ d.innerHTML='<hr><p>You found it. This is the demo. The real thing is a little file you can keep: unzip it, open it in your browser, hide a message in a picture, get it back with a word and a number. ASCII only — a keyboard from 1987. Free to use and pass along.</p>'
+ +'<p><a href="../picture-microwave.zip" download>Download Picture Microwave (.zip, with README)</a></p>';
+ d.scrollIntoView({behavior:'smooth'})}
+newWord();
+</script></main>
+<footer>5654 Designs · <a href="mailto:arpanetjanitor@proton.me">arpanetjanitor@proton.me</a></footer>
+</body></html>
